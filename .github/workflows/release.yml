@@ -5,6 +5,10 @@ on:
     tags:
       - 'v*'
 
+# Token propio de cada ejecución: no vence, a diferencia del personal que había en GH_TOKEN
+permissions:
+  contents: write
+
 jobs:
   build-windows:
     runs-on: windows-latest
@@ -26,59 +30,7 @@ jobs:
 
       - name: Build and publish Windows
         env:
-          GH_TOKEN: ${{ secrets.GH_TOKEN }}
-          VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
-          VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
-          VITE_DISABLE_MOCK: 'true'
-        run: npm run publish
-
-  build-macos:
-    runs-on: macos-latest
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: '22'
-          cache: 'npm'
-
-      - name: Install dependencies
-        run: npm ci
-
-      - name: Set version from tag
-        run: npm version ${{ github.ref_name }} --no-git-tag-version --allow-same-version
-
-      - name: Build and publish macOS
-        env:
-          GH_TOKEN: ${{ secrets.GH_TOKEN }}
-          VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
-          VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
-          VITE_DISABLE_MOCK: 'true'
-        run: npm run publish
-
-  build-linux:
-    runs-on: ubuntu-latest
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: '22'
-          cache: 'npm'
-
-      - name: Install dependencies
-        run: npm ci
-
-      - name: Set version from tag
-        run: npm version ${{ github.ref_name }} --no-git-tag-version --allow-same-version
-
-      - name: Build and publish Linux
-        env:
-          GH_TOKEN: ${{ secrets.GH_TOKEN }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
           VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
           VITE_DISABLE_MOCK: 'true'
