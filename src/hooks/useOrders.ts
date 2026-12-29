@@ -2,6 +2,18 @@ import { useRef } from 'react'
 import { supabase } from '@/lib/supabase'
 import { useAuthStore } from '@/store/authStore'
 import { CreateOrderData, Order } from '@/types'
+import toast from 'react-hot-toast'
+
+// La base descuenta cada orden una sola vez, así que reintentar es seguro
+async function applySaleStock(orderId: string) {
+  for (let attempt = 1; attempt <= 3; attempt++) {
+    const { error } = await supabase.rpc('apply_pos_sale_stock', { p_order_id: orderId })
+    if (!error) return
+    console.error(`Error al descontar stock de la orden ${orderId} (intento ${attempt}):`, error)
+    if (attempt < 3) await new Promise((resolve) => setTimeout(resolve, 500 * attempt))
+  }
+  toast.error('La venta se guardó, pero el stock no se descontó. Avisa al administrador.', { duration: 10000 })
+}
 
 export function useOrders() {
   const { tenant, user } = useAuthStore()
@@ -103,33 +115,8 @@ export function useOrders() {
 
     if (itemsError) throw itemsError
 
-    // Actualizar stock usando RPC (mismo método que web)
-    console.log('🔄 Actualizando stock para', orderData.items.length, 'items');
-    
-    for (const item of orderData.items) {
-      console.log('📦 Procesando item:', item.product_name, 'cantidad:', item.quantity);
-      
-      // Usar el mismo RPC que el web para consistencia
-      console.log('🔄 Llamando a decrement_stock RPC para:', item.product_name, 'cantidad:', item.quantity);
-      
-      console.log('🔄 RPC CALL - Antes de llamar a decrement_stock');
-      console.log('📊 RPC Params:', { product_id: item.product_id, quantity: item.quantity });
-      
-      const { error: stockError, data: stockResult } = await supabase.rpc('decrement_stock', {
-        p_product_id: item.product_id,
-        p_quantity: item.quantity
-      })
-
-      console.log('🔄 RPC RESULT - Error:', stockError);
-      console.log('🔄 RPC RESULT - Data:', stockResult);
-
-      if (stockError) {
-        console.error('❌ Error updating stock:', stockError)
-        // No lanzar error para no afectar la venta
-      } else {
-        console.log('✅ Stock actualizado correctamente con RPC para:', item.product_name, 'Resultado:', stockResult);
-      }
-    }
+    // Descontar stock. La venta ya está cobrada: si esto falla se avisa, pero no se anula.
+    await applySaleStock(order.id)
 
     // Actualizar totales del cliente si hay customer_id
     if (orderData.customer_id) {
