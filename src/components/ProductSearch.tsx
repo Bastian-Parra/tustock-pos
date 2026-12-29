@@ -1,5 +1,5 @@
 import { useProducts, ProductWithBatches } from '@/hooks/useProducts'
-import { usePOSStore } from '@/store/posStore'
+import { canSellWithoutStock, usePOSStore } from '@/store/posStore'
 import { Search, Package, Barcode, AlertTriangle, Clock } from 'lucide-react'
 import { useState, useEffect, useRef } from 'react'
 import toast from 'react-hot-toast'
@@ -7,7 +7,7 @@ import { Product } from '@/types'
 
 export default function ProductSearch() {
   const { products, loading, searchQuery, setSearchQuery, searchByBarcode } = useProducts()
-  const { addItem } = usePOSStore()
+  const { addItem, countMode } = usePOSStore()
   const [barcodeInput, setBarcodeInput] = useState('')
   const barcodeTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null)
 
@@ -27,7 +27,11 @@ export default function ProductSearch() {
         if (barcodeInput.length >= 8) {
           const product = await searchByBarcode(barcodeInput)
           if (product) {
-            addItem(product)
+            try {
+              addItem(product)
+            } catch (error: unknown) {
+              toast.error((error as Error)?.message || 'Error al agregar producto')
+            }
             setBarcodeInput('')
             setSearchQuery('')
             return
@@ -100,13 +104,15 @@ export default function ProductSearch() {
               const isExpiringSoon = p.days_until_expiry !== null && p.days_until_expiry !== undefined && p.days_until_expiry <= 7
               const isExpiryCritical = p.days_until_expiry !== null && p.days_until_expiry !== undefined && p.days_until_expiry <= 3
 
+              const unavailable = product.stock <= 0 && !canSellWithoutStock(product, countMode)
+
               return (
                 <button
                   key={product.id}
-                  disabled={product.stock <= 0}
+                  disabled={unavailable}
                   onClick={() => handleProductClick(product)}
                   className={
-                    product.stock <= 0
+                    unavailable
                       ? 'bg-gray-100 cursor-not-allowed rounded-lg p-4 text-left'
                       : `bg-white border rounded-lg p-4 hover:shadow-md transition text-left ${
                           isExpiryCritical ? 'border-red-300 bg-red-50' :

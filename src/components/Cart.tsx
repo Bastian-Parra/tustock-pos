@@ -1,4 +1,4 @@
-import { usePOSStore } from "@/store/posStore";
+import { canSellWithoutStock, usePOSStore } from "@/store/posStore";
 import { useAuthStore } from "@/store/authStore";
 import { useOrders } from "@/hooks/useOrders";
 import {
@@ -36,6 +36,7 @@ export default function Cart() {
     getSubtotal,
     getTotal,
     addItem,
+    countMode,
   } = usePOSStore();
 
   const PRODUCTO_GENERICO_ID = "c0df3cc5-253c-44be-83ce-0aa2f92b051f"
@@ -284,7 +285,10 @@ export default function Cart() {
                           );
                         }
                       }}
-                      disabled={item.quantity >= (item.product.stock || 0)}
+                      disabled={
+                        item.quantity >= (item.product.stock || 0) &&
+                        !canSellWithoutStock(item.product, countMode)
+                      }
                       className="w-5 h-5 flex items-center justify-center border border-gray-300 rounded hover:bg-gray-100 disabled:opacity-50 disabled:cursor-not-allowed"
                     >
                       <Plus size={14} />

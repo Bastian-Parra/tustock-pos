@@ -3,6 +3,7 @@ import { supabase } from "@/lib/supabase";
 import { useAuthStore } from "@/store/authStore";
 import { Product, ProductBatch } from "@/types";
 import { RealtimeChannel } from "@supabase/supabase-js";
+import { usePOSStore } from "@/store/posStore";
 
 export interface ProductWithBatches extends Product {
   batches?: ProductBatch[];
@@ -99,6 +100,26 @@ export function useProducts() {
     },
     [tenant?.id],
   );
+
+  // Modo conteo de inventario: se activa desde la web, así que se consulta cada cierto tiempo
+  useEffect(() => {
+    if (!tenant?.id) return;
+    const load = async () => {
+      const { data } = await supabase
+        .from("tenants")
+        .select("settings")
+        .eq("id", tenant.id)
+        .maybeSingle();
+      if (data) {
+        usePOSStore
+          .getState()
+          .setCountMode(data.settings?.inventory_count_mode === true);
+      }
+    };
+    load();
+    const interval = setInterval(load, 2 * 60 * 1000);
+    return () => clearInterval(interval);
+  }, [tenant?.id]);
 
   // Carga inicial
   useEffect(() => {

@@ -49,6 +49,7 @@ export interface TenantSettings {
   currency?: string
   timezone?: string
   tax_rate?: number
+  inventory_count_mode?: boolean
   address?: Address
   phone?: string
   email?: string
@@ -93,6 +94,7 @@ export interface Product {
   created_at: string
   updated_at: string
   is_bundle?: boolean
+  last_counted_at?: string | null
   bundle_items?: {
     product_id: string
     quantity: number

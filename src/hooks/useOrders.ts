@@ -103,33 +103,8 @@ export function useOrders() {
 
     if (itemsError) throw itemsError
 
-    // Actualizar stock usando RPC (mismo método que web)
-    console.log('🔄 Actualizando stock para', orderData.items.length, 'items');
-    
-    for (const item of orderData.items) {
-      console.log('📦 Procesando item:', item.product_name, 'cantidad:', item.quantity);
-      
-      // Usar el mismo RPC que el web para consistencia
-      console.log('🔄 Llamando a decrement_stock RPC para:', item.product_name, 'cantidad:', item.quantity);
-      
-      console.log('🔄 RPC CALL - Antes de llamar a decrement_stock');
-      console.log('📊 RPC Params:', { product_id: item.product_id, quantity: item.quantity });
-      
-      const { error: stockError, data: stockResult } = await supabase.rpc('decrement_stock', {
-        p_product_id: item.product_id,
-        p_quantity: item.quantity
-      })
-
-      console.log('🔄 RPC RESULT - Error:', stockError);
-      console.log('🔄 RPC RESULT - Data:', stockResult);
-
-      if (stockError) {
-        console.error('❌ Error updating stock:', stockError)
-        // No lanzar error para no afectar la venta
-      } else {
-        console.log('✅ Stock actualizado correctamente con RPC para:', item.product_name, 'Resultado:', stockResult);
-      }
-    }
+    // El stock lo descuenta la base al insertar order_items (update_stock_trigger).
+    // No descontarlo también desde aquí: quedaría descontado dos veces.
 
     // Actualizar totales del cliente si hay customer_id
     if (orderData.customer_id) {
