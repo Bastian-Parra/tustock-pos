@@ -2,18 +2,6 @@ import { useRef } from 'react'
 import { supabase } from '@/lib/supabase'
 import { useAuthStore } from '@/store/authStore'
 import { CreateOrderData, Order } from '@/types'
-import toast from 'react-hot-toast'
-
-// La base descuenta cada orden una sola vez, así que reintentar es seguro
-async function applySaleStock(orderId: string) {
-  for (let attempt = 1; attempt <= 3; attempt++) {
-    const { error } = await supabase.rpc('apply_pos_sale_stock', { p_order_id: orderId })
-    if (!error) return
-    console.error(`Error al descontar stock de la orden ${orderId} (intento ${attempt}):`, error)
-    if (attempt < 3) await new Promise((resolve) => setTimeout(resolve, 500 * attempt))
-  }
-  toast.error('La venta se guardó, pero el stock no se descontó. Avisa al administrador.', { duration: 10000 })
-}
 
 export function useOrders() {
   const { tenant, user } = useAuthStore()
@@ -115,8 +103,8 @@ export function useOrders() {
 
     if (itemsError) throw itemsError
 
-    // Descontar stock. La venta ya está cobrada: si esto falla se avisa, pero no se anula.
-    await applySaleStock(order.id)
+    // El stock lo descuenta la base al insertar order_items (update_stock_trigger).
+    // No descontarlo también desde aquí: quedaría descontado dos veces.
 
     // Actualizar totales del cliente si hay customer_id
     if (orderData.customer_id) {
